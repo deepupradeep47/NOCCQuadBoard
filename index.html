@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuadBoard — NOCC Shift Roster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0d10;
+    --panel: #12171c;
+    --panel-2: #171d23;
+    --border: #232b32;
+    --border-soft: #1a2127;
+    --text: #e8edf2;
+    --text-dim: #8b98a3;
+    --text-faint: #566270;
+    --green: #3ecf8e;
+    --green-dim: #1c3d30;
+    --amber: #f0a93b;
+    --amber-dim: #3d2f14;
+    --red: #e5484d;
+    --red-dim: #3a1c1e;
+    --blue: #4c9fe8;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(76,159,232,0.08), transparent),
+      radial-gradient(ellipse 700px 400px at 100% 0%, rgba(62,207,142,0.06), transparent),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height:100vh;
+    padding-bottom: 60px;
+  }
+  ::selection{background: var(--blue); color:#04141f;}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,13,16,0.85);
+    backdrop-filter: blur(8px);
+    position: sticky; top:0; z-index: 50;
+  }
+  .topbar-inner{
+    max-width: 1180px; margin:0 auto;
+    padding: 16px 24px;
+    display:flex; align-items:center; justify-content:space-between;
+    gap: 20px; flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width: 34px; height:34px; border-radius:8px;
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--mono); font-weight:700; font-size:14px; color:#04141f;
+    flex-shrink:0;
+  }
+  .brand-text h1{ font-size: 16px; font-weight:700; letter-spacing:0.2px; }
+  .brand-text p{ font-size:11px; color:var(--text-faint); font-family:var(--mono); letter-spacing:0.5px; margin-top:1px;}
+
+  .quadclock{
+    display:flex; align-items:center; gap: 18px;
+    font-family: var(--mono);
+    background: var(--panel);
+    border:1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 16px;
+  }
+  .quadclock .seg{ text-align:center; }
+  .quadclock .seg .label{ font-size:9px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase; }
+  .quadclock .seg .val{ font-size:14px; font-weight:600; color:var(--text); margin-top:2px;}
+  .quadclock .seg .val.accent{ color: var(--green); }
+  .quadclock .divider{ width:1px; height:26px; background:var(--border);}
+
+  /* ---------- container ---------- */
+  .wrap{ max-width: 1180px; margin: 0 auto; padding: 28px 24px; }
+
+  /* ---------- coverage strip (signature element) ---------- */
+  .coverage{
+    border:1px solid var(--border);
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 22px;
+  }
+  .coverage-top{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    margin-bottom: 14px;
+  }
+  .coverage-title{ font-size:12px; letter-spacing:1.2px; text-transform:uppercase; color:var(--text-faint); font-family:var(--mono); }
+  .coverage-count{ font-size: 28px; font-weight:800; font-family:var(--mono); line-height:1; margin-top:4px;}
+  .coverage-count span{ font-size:15px; color:var(--text-dim); font-weight:500; }
+  .coverage-status{ display:flex; gap:16px; font-family:var(--mono); font-size:12px; }
+  .coverage-status .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .bar-track{
+    height: 10px; border-radius: 6px; background: var(--panel-2);
+    overflow:hidden; border:1px solid var(--border-soft); display:flex;
+  }
+  .bar-fill{ height:100%; background: linear-gradient(90deg, var(--green), #2fae77); transition: width .35s ease; }
+  .gap-alert{
+    margin-top: 14px; display:flex; align-items:center; gap:8px;
+    font-size: 12.5px; color: var(--amber); font-family: var(--mono);
+  }
+  .gap-alert .pulse{
+    width:7px; height:7px; border-radius:50%; background:var(--amber);
+    box-shadow: 0 0 0 0 rgba(240,169,59,0.6);
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 0 rgba(240,169,59,0.55);}
+    70%{ box-shadow: 0 0 0 8px rgba(240,169,59,0);}
+    100%{ box-shadow: 0 0 0 0 rgba(240,169,59,0);}
+  }
+
+  /* ---------- controls row ---------- */
+  .controls{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
+  }
+  .controls h2{ font-size: 15px; font-weight:700; }
+  .controls .sub{ font-size:12px; color:var(--text-faint); margin-top:2px; font-family:var(--mono);}
+  .btn-row{ display:flex; gap:10px; }
+  .btn{
+    font-family: var(--sans); font-size: 13px; font-weight:600;
+    border-radius: 8px; padding: 9px 14px; cursor:pointer;
+    border:1px solid var(--border); background: var(--panel-2); color: var(--text);
+    transition: all .15s ease; display:flex; align-items:center; gap:6px;
+  }
+  .btn:hover{ background:#1e262d; border-color:#324049; }
+  .btn.ghost{ background:transparent; }
+  .btn.danger{ color: var(--red); }
+  .btn.danger:hover{ background: var(--red-dim); border-color: #5a2a2c; }
+
+  /* ---------- responsibility grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 14px;
+  }
+  .card{
+    background: var(--panel);
+    border:1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 16px 14px;
+    display:flex; flex-direction:column; gap: 12px;
+    position:relative;
+    transition: border-color .15s ease;
+  }
+  .card.fully-covered{ border-color: rgba(62,207,142,0.35); }
+  .card.needs-attention{ border-color: rgba(240,169,59,0.4); }
+
+  .card-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .card-title{ font-size: 13.5px; font-weight:600; line-height:1.4; color:var(--text); }
+  .card-tag{
+    flex-shrink:0; font-family: var(--mono); font-size:10px; letter-spacing:0.5px;
+    padding: 3px 8px; border-radius:20px; text-transform:uppercase; font-weight:600;
+    white-space:nowrap; margin-top:1px;
+  }
+  .tag-open{ background: var(--amber-dim); color: var(--amber); border:1px solid #4a3a17;}
+  .tag-covered{ background: var(--green-dim); color: var(--green); border:1px solid #1f4a37;}
+  .tag-critical{ background: var(--red-dim); color: var(--red); border:1px solid #5a2a2c;}
+
+  .slots{ display:flex; flex-direction:column; gap:8px; }
+  .slot{
+    border:1px dashed var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display:flex; align-items:center; gap:8px;
+    background: var(--panel-2);
+  }
+  .slot.filled{
+    border-style: solid;
+    border-color: rgba(62,207,142,0.3);
+    background: rgba(62,207,142,0.06);
+  }
+  .slot-index{
+    font-family: var(--mono); font-size:10px; color:var(--text-faint);
+    width:16px; flex-shrink:0;
+  }
+  .slot select{
+    flex:1; background: var(--panel); border:1px solid var(--border);
+    color: var(--text); font-family: var(--sans); font-size:12.5px;
+    padding: 7px 8px; border-radius:6px; outline:none;
+    appearance:none; cursor:pointer;
+  }
+  .slot select:focus{ border-color: var(--blue); }
+  .slot select:disabled{ opacity:0.5; cursor:not-allowed; }
+
+  .claim-btn{
+    font-family: var(--sans); font-size:12px; font-weight:600;
+    background: var(--blue); color:#04141f; border:none; border-radius:6px;
+    padding: 7px 12px; cursor:pointer; white-space:nowrap; flex-shrink:0;
+    transition: filter .15s ease;
+  }
+  .claim-btn:hover{ filter:brightness(1.1); }
+  .claim-btn:disabled{ background:#2a333b; color:var(--text-faint); cursor:not-allowed; }
+
+  .filled-info{
+    flex:1; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .filled-name{ display:flex; flex-direction:column; gap:1px; min-width:0;}
+  .filled-name .nm{ font-size:12.5px; font-weight:600; color:var(--green); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .filled-name .ts{ font-size:10px; color:var(--text-faint); font-family:var(--mono);}
+  .clear-btn{
+    font-family: var(--mono); font-size:11px; color:var(--text-faint);
+    background:transparent; border:1px solid var(--border); border-radius:6px;
+    padding:5px 9px; cursor:pointer; flex-shrink:0; transition: all .15s ease;
+  }
+  .clear-btn:hover{ color: var(--red); border-color:#5a2a2c; background:var(--red-dim); }
+
+  .warn-inline{
+    font-size: 11px; color: var(--amber); font-family: var(--mono);
+    display:flex; align-items:center; gap:5px; padding: 0 2px;
+  }
+
+  /* ---------- overview panel (manager view) ---------- */
+  .overview{
+    background: var(--panel); border:1px solid var(--border); border-radius:14px;
+    padding: 18px 20px; margin-top: 28px;
+  }
+  .overview-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; cursor:pointer;}
+  .overview-head h2{ font-size:14px; font-weight:700; }
+  .overview-head .sub{ font-size:11px; color:var(--text-faint); font-family:var(--mono); margin-top:2px;}
+  .chev{ color:var(--text-faint); transition: transform .2s ease; font-size:12px;}
+  .overview.collapsed .chev{ transform: rotate(-90deg); }
+  .overview.collapsed .overview-list{ display:none; }
+  .overview-list{ display:flex; flex-direction:column; gap:1px; border-radius:8px; overflow:hidden; border:1px solid var(--border-soft);}
+  .ov-row{
+    display:flex; align-items:center; gap:10px;
+    padding: 9px 12px; background: var(--panel-2);
+    font-size:12.5px;
+  }
+  .ov-row:nth-child(even){ background: #141a1f; }
+  .ov-dot{ width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .ov-dot.g{ background: var(--green); }
+  .ov-dot.r{ background: var(--red); box-shadow:0 0 0 0 rgba(229,72,77,0.5); animation: pulse2 1.6s infinite;}
+  @keyframes pulse2{ 0%{box-shadow:0 0 0 0 rgba(229,72,77,0.5);} 70%{box-shadow:0 0 0 6px rgba(229,72,77,0);} 100%{box-shadow:0 0 0 0 rgba(229,72,77,0);} }
+  .ov-title{ flex:1; color: var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ov-names{ font-family: var(--mono); font-size:11.5px; color: var(--text); text-align:right; white-space:nowrap; }
+  .ov-names.empty{ color: var(--red); font-weight:600;}
+
+  footer{
+    max-width:1180px; margin: 30px auto 0; padding: 0 24px;
+    font-size:11px; color:var(--text-faint); font-family: var(--mono);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+
+  @media (max-width: 640px){
+    .quadclock{ width:100%; justify-content:space-between; }
+    .topbar-inner{ flex-direction:column; align-items:flex-start; }
+    .controls{ flex-direction:column; align-items:flex-start; }
+  }
+
+  .toast{
+    position: fixed; bottom: 22px; left:50%; transform: translateX(-50%) translateY(10px);
+    background: #171d23; border:1px solid var(--border); color: var(--text);
+    padding: 11px 18px; border-radius: 10px; font-size:13px; font-family:var(--sans);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    opacity:0; pointer-events:none; transition: all .25s ease;
+    z-index: 100; display:flex; align-items:center; gap:8px;
+  }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+  .toast .dot{ width:7px; height:7px; border-radius:50%; background:var(--green); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">QB</div>
+      <div class="brand-text">
+        <h1>QuadBoard</h1>
+        <p>NOCC SHIFT ROSTER — CLAIM &amp; VERIFY</p>
+      </div>
+    </div>
+    <div class="quadclock" id="quadclock">
+      <div class="seg"><div class="label">IST</div><div class="val" id="clockTime">--:--:--</div></div>
+      <div class="divider"></div>
+      <div class="seg"><div class="label">Current Quad</div><div class="val accent" id="clockQuad">Q1 · 22:00–02:00</div></div>
+      <div class="divider"></div>
+      <div class="seg"><div class="label">Next Quad In</div><div class="val" id="clockCountdown">--:--:--</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="coverage">
+    <div class="coverage-top">
+      <div>
+        <div class="coverage-title">Quad Coverage</div>
+        <div class="coverage-count"><span id="filledCount">0</span><span> / </span><span id="totalCount">0</span> <span>positions confirmed</span></div>
+      </div>
+      <div class="coverage-status">
+        <div><span class="dot" style="background:var(--green)"></span><span id="statCovered">0 covered</span></div>
+        <div><span class="dot" style="background:var(--amber)"></span><span id="statOpen">0 open</span></div>
+      </div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+    <div class="gap-alert" id="gapAlert" style="display:none;">
+      <span class="pulse"></span>
+      <span id="gapAlertText">2 responsibilities still unclaimed — flag to shift manager before quad start.</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <h2>Responsibilities — This Quad</h2>
+      <div class="sub">Pick your name, hit claim. Once taken, a slot locks for everyone else.</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" id="copyBtn">📋 Copy summary</button>
+      <button class="btn danger" id="resetBtn">⟲ Reset quad</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="overview" id="overview">
+    <div class="overview-head" id="overviewToggle">
+      <div>
+        <h2>Manager Validation View</h2>
+        <div class="sub">Scan for red dots — those are unassigned or duplicated.</div>
+      </div>
+      <div class="chev">▾</div>
+    </div>
+    <div class="overview-list" id="overviewList"></div>
+  </div>
+
+  <footer>
+    <span>Static prototype · state saved locally in this browser only</span>
+    <span id="footRight"></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"><span class="dot"></span><span id="toastText"></span></div>
+
+<script>
+// ---------------------------------------------------------------
+// DATA
+// ---------------------------------------------------------------
+const RESPONSIBILITIES = [
+  { id: "nw1-ipv6-emea",   title: "NW1 + IPV6 — EMEA | NAE | NAW", slots: 1 },
+  { id: "nw1-ipv6-ap",     title: "NW1 + IPV6 — AP | OTHER | LA", slots: 1 },
+  { id: "shift-mailbox",   title: "NOCC-Shift Mailbox (ALL)", slots: 1 },
+  { id: "met-alerts",      title: "MET (Alerts & queues)", slots: 1 },
+  { id: "network2-general",title: "Network 2 (General — NW1 / Misc, Queues)", slots: 1 },
+  { id: "network2-alerts", title: "Network 2 (Alerts, ISP & MET Escalations Only, Queues)", slots: 1 },
+  { id: "gen-metadata",    title: "Gen-Metadata-KTO (Queue/Backlog), Master Ticket, Mentor, UMP+KTO+CMP+Metadata+General+Custom Ops+Compute Host", slots: 1 },
+  { id: "global-lead",     title: "Global Lead", slots: 1 },
+  { id: "lead",            title: "Lead", slots: 1 },
+  { id: "conn-extreq",     title: "Connectivity ExtReq (Channel & Queue)", slots: 2 },
+  { id: "autorun-sw2-1",   title: "AutoRun, SW2 + HW2 — NAE | NAW | LA", slots: 1 },
+  { id: "autorun-sw2-2",   title: "AutoRun, SW2 + HW2 — AP | EMEA | OTHER", slots: 1 },
+  { id: "autorun-defedge", title: "AutoRun, DefEdge_General (Alerts & queues), Secure 2", slots: 1 },
+];
+
+const ENGINEERS = [
+  "Mohammed Afsar",
+  "Arjun J",
+  "Sashank Krishna",
+  "Mohammad M Shaikhali",
+  "Mohammed Muzakeer M",
+  "Gunalan S",
+  "Sneha Shivanna",
+  "Kamal Sriman",
+  "Dogiparthi V V S M Pradeep Raghavendra",
+];
+
+const STORAGE_KEY = "quadboard_claims_v1";
+
+// ---------------------------------------------------------------
+// STATE
+// ---------------------------------------------------------------
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  const initial = {};
+  RESPONSIBILITIES.forEach(r => { initial[r.id] = new Array(r.slots).fill(null); });
+  return initial;
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+let state = loadState();
+// ensure shape matches config (in case config changes between loads)
+RESPONSIBILITIES.forEach(r => {
+  if(!state[r.id]) state[r.id] = new Array(r.slots).fill(null);
+  while(state[r.id].length < r.slots) state[r.id].push(null);
+});
+
+// ---------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------
+function fmtTime(ts){
+  const d = new Date(ts);
+  return d.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', hour12:true });
+}
+
+function findExistingClaim(name){
+  for(const r of RESPONSIBILITIES){
+    const arr = state[r.id];
+    for(let i=0;i<arr.length;i++){
+      if(arr[i] && arr[i].name === name) return r.title;
+    }
+  }
+  return null;
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toastText').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._h);
+  showToast._h = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+// ---------------------------------------------------------------
+// RENDER
+// ---------------------------------------------------------------
+function render(){
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  let totalSlots = 0, filledSlots = 0;
+
+  RESPONSIBILITIES.forEach(r => {
+    const claims = state[r.id];
+    const filledHere = claims.filter(c => c).length;
+    totalSlots += r.slots;
+    filledSlots += filledHere;
+
+    const card = document.createElement('div');
+    card.className = 'card ' + (filledHere === r.slots ? 'fully-covered' : 'needs-attention');
+
+    const tagClass = filledHere === r.slots ? 'tag-covered' : (filledHere === 0 ? 'tag-critical' : 'tag-open');
+    const tagLabel = filledHere === r.slots ? 'Covered' : (filledHere === 0 ? 'Unclaimed' : `${filledHere}/${r.slots} claimed`);
+
+    let slotsHtml = '';
+    claims.forEach((claim, idx) => {
+      if(claim){
+        slotsHtml += `
+          <div class="slot filled">
+            <div class="filled-info">
+              <div class="filled-name">
+                <span class="nm">${claim.name}</span>
+                <span class="ts">Claimed ${fmtTime(claim.time)}${r.slots > 1 ? ' · slot ' + (idx+1) : ''}</span>
+              </div>
+              <button class="clear-btn" data-resp="${r.id}" data-slot="${idx}">Clear</button>
+            </div>
+          </div>`;
+      } else {
+        const options = ENGINEERS.map(e => `<option value="${e}">${e}</option>`).join('');
+        slotsHtml += `
+          <div class="slot">
+            ${r.slots > 1 ? `<span class="slot-index">${idx+1}</span>` : ''}
+            <select data-resp="${r.id}" data-slot="${idx}">
+              <option value="">Select your name…</option>
+              ${options}
+            </select>
+            <button class="claim-btn" data-resp="${r.id}" data-slot="${idx}" disabled>Claim</button>
+          </div>`;
+      }
+    });
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div class="card-title">${r.title}</div>
+        <div class="card-tag ${tagClass}">${tagLabel}</div>
+      </div>
+      <div class="slots">${slotsHtml}</div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // wire up selects -> enable claim button
+  grid.querySelectorAll('select').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const btn = grid.querySelector(`.claim-btn[data-resp="${sel.dataset.resp}"][data-slot="${sel.dataset.slot}"]`);
+      btn.disabled = !sel.value;
+    });
+  });
+
+  // wire up claim buttons
+  grid.querySelectorAll('.claim-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const respId = btn.dataset.resp, slotIdx = +btn.dataset.slot;
+      const sel = grid.querySelector(`select[data-resp="${respId}"][data-slot="${slotIdx}"]`);
+      const name = sel.value;
+      if(!name) return;
+
+      const existing = findExistingClaim(name);
+      if(existing){
+        const proceed = confirm(
+          `${name} is already claiming:\n"${existing}"\n\nEach engineer usually holds one responsibility per quad. Claim this one too?`
+        );
+        if(!proceed) return;
+      }
+
+      state[respId][slotIdx] = { name, time: Date.now() };
+      saveState();
+      showToast(`${name} claimed a responsibility`);
+      render();
+    });
+  });
+
+  // wire up clear buttons
+  grid.querySelectorAll('.clear-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const respId = btn.dataset.resp, slotIdx = +btn.dataset.slot;
+      const claim = state[respId][slotIdx];
+      if(confirm(`Clear ${claim.name}'s claim on this responsibility?`)){
+        state[respId][slotIdx] = null;
+        saveState();
+        showToast('Claim cleared');
+        render();
+      }
+    });
+  });
+
+  // coverage strip
+  document.getElementById('filledCount').textContent = filledSlots;
+  document.getElementById('totalCount').textContent = totalSlots;
+  document.getElementById('statCovered').textContent = `${filledSlots} covered`;
+  const open = totalSlots - filledSlots;
+  document.getElementById('statOpen').textContent = `${open} open`;
+  document.getElementById('barFill').style.width = totalSlots ? `${(filledSlots/totalSlots)*100}%` : '0%';
+
+  const gapAlert = document.getElementById('gapAlert');
+  if(open > 0){
+    gapAlert.style.display = 'flex';
+    document.getElementById('gapAlertText').textContent =
+      `${open} position${open>1?'s':''} still unclaimed — flag to shift manager before quad start.`;
+  } else {
+    gapAlert.style.display = 'none';
+  }
+
+  renderOverview();
+}
+
+function renderOverview(){
+  const list = document.getElementById('overviewList');
+  list.innerHTML = '';
+  RESPONSIBILITIES.forEach(r => {
+    const claims = state[r.id].filter(c => c);
+    const covered = claims.length === r.slots;
+    const row = document.createElement('div');
+    row.className = 'ov-row';
+    const names = claims.length ? claims.map(c => c.name.split(' ')[0] + ' ' + (c.name.split(' ')[1]||'').charAt(0)).join(', ') : '— none —';
+    row.innerHTML = `
+      <span class="ov-dot ${covered ? 'g' : 'r'}"></span>
+      <span class="ov-title">${r.title}</span>
+      <span class="ov-names ${claims.length===0 ? 'empty':''}">${names}${r.slots>1 ? ` (${claims.length}/${r.slots})` : ''}</span>
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ---------------------------------------------------------------
+// TOP CONTROLS
+// ---------------------------------------------------------------
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if(confirm('Reset all claims for this quad? This clears the board for everyone (in this browser).')){
+    RESPONSIBILITIES.forEach(r => state[r.id] = new Array(r.slots).fill(null));
+    saveState();
+    render();
+    showToast('Quad board reset');
+  }
+});
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  let lines = ['NOCC Quad Assignment Summary', ''];
+  RESPONSIBILITIES.forEach(r => {
+    const claims = state[r.id].filter(c => c);
+    const names = claims.length ? claims.map(c => c.name).join(' & ') : 'UNASSIGNED';
+    lines.push(`${r.title} — ${names}`);
+  });
+  const text = lines.join('\n');
+  navigator.clipboard.writeText(text).then(() => showToast('Summary copied — paste into Webex'));
+});
+
+document.getElementById('overviewToggle').addEventListener('click', () => {
+  document.getElementById('overview').classList.toggle('collapsed');
+});
+
+// ---------------------------------------------------------------
+// QUAD CLOCK (IST, 6 quads/day, 4hrs each, starting 22:00)
+// ---------------------------------------------------------------
+function updateClock(){
+  const now = new Date();
+  const istString = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata', hour12:false });
+  const ist = new Date(istString);
+
+  const h = ist.getHours(), m = ist.getMinutes(), s = ist.getSeconds();
+  document.getElementById('clockTime').textContent =
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+  // quads start at 22:00, 02:00, 06:00, 10:00, 14:00, 18:00
+  const quadStarts = [22,2,6,10,14,18];
+  const totalMinutesNow = h*60+m;
+  let quadIndex = 0;
+  let quadStartHour = 22;
+  for(let i=0;i<quadStarts.length;i++){
+    const startMin = quadStarts[i]*60;
+    const nextIdx = (i+1) % quadStarts.length;
+    let endMin = quadStarts[nextIdx]*60;
+    if(endMin <= startMin) endMin += 24*60;
+    let cur = totalMinutesNow;
+    if(cur < startMin && startMin > 12*60) cur += 24*60; // handle wraparound for late-night start block
+    // simpler: just check ranges directly with wraparound
+  }
+  // simpler direct approach:
+  function inRange(hour, start, end){
+    // end may wrap past 24
+    if(start < end) return hour >= start && hour < end;
+    return hour >= start || hour < end;
+  }
+  const ranges = [
+    {label:'Q1', start:22, end:2},
+    {label:'Q2', start:2, end:6},
+    {label:'Q3', start:6, end:10},
+    {label:'Q4', start:10, end:14},
+    {label:'Q5', start:14, end:18},
+    {label:'Q6', start:18, end:22},
+  ];
+  let current = ranges.find(r => inRange(h, r.start, r.end));
+  document.getElementById('clockQuad').textContent =
+    `${current.label} · ${String(current.start).padStart(2,'0')}:00–${String(current.end).padStart(2,'0')}:00`;
+
+  // countdown to next quad boundary
+  let endHour = current.end;
+  let target = new Date(ist);
+  target.setSeconds(0,0);
+  target.setMinutes(0);
+  target.setHours(endHour);
+  if(endHour <= h) target.setDate(target.getDate()+1);
+  if(endHour === 0) { target.setHours(0); if(target <= ist) target.setDate(target.getDate()+1); }
+
+  let diffMs = target - ist;
+  if(diffMs < 0) diffMs += 24*60*60*1000;
+  const dh = Math.floor(diffMs/3600000);
+  const dm = Math.floor((diffMs%3600000)/60000);
+  const ds = Math.floor((diffMs%60000)/1000);
+  document.getElementById('clockCountdown').textContent =
+    `${String(dh).padStart(2,'0')}:${String(dm).padStart(2,'0')}:${String(ds).padStart(2,'0')}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+document.getElementById('footRight').textContent = `${RESPONSIBILITIES.length} responsibilities · ${ENGINEERS.length} engineers on roster`;
+
+// initial render
+render();
+</script>
+</body>
+</html>
